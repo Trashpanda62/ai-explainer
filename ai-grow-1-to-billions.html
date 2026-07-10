@@ -1,0 +1,201 @@
+<title>AI for Dummies — Grow: 1 Parameter → a Human Brain</title>
+<style>
+  :root{
+    --bg:transparent; --ink:#9fb3c8; --dim:#2f3b45; --node:#33c0e0; --hot:#7defff;
+    --edge:#3a4a55; --in:#ffd23a; --out:#4ade80; --rail:#2c3a45; --gold:#ffd23a;
+  }
+  html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;font-family:ui-sans-serif,system-ui,sans-serif}
+  #wrap{position:fixed;inset:0;display:grid;place-items:center}
+  svg{width:min(97vw,1180px);height:auto;overflow:visible}
+  .kick{fill:var(--ink);font-size:13px;letter-spacing:.16em;text-transform:uppercase;opacity:.55}
+  .count{fill:var(--hot);font-size:44px;font-weight:800}
+  .unit{fill:var(--ink);font-size:16px;font-weight:600;opacity:.8}
+  .brain{fill:var(--gold);font-size:18px;font-weight:800}
+  .io{fill:var(--ink);font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.5}
+  .pTitle{fill:var(--hot);font-size:20px;font-weight:800}
+  .pDesc{fill:var(--ink);font-size:14px;opacity:.85}
+  .pEmerge{fill:var(--in);font-size:13px;font-weight:700}
+  .tick{fill:var(--ink);font-size:11px;opacity:.5}
+  @media (prefers-color-scheme:light){ :root{ --ink:#5b6b7a; --dim:#cdd8e0; --edge:#cfdae2; --rail:#d7e0e8; } }
+</style>
+<div id="wrap">
+  <svg id="v" viewBox="0 0 1180 560" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <filter id="g" x="-70%" y="-70%" width="240%" height="240%">
+        <feGaussianBlur stdDeviation="3.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
+
+    <text class="kick" x="60" y="40">watch an AI grow — from 1 parameter toward a human brain</text>
+    <text id="count" class="count" x="60" y="90">1</text>
+    <text id="unit"  class="unit"  x="66" y="114">parameter</text>
+    <text id="braineq" class="brain" x="60" y="146"></text>
+
+    <text class="io" x="52"  y="315" text-anchor="middle" transform="rotate(-90 52 315)">input →</text>
+    <text class="io" x="812" y="315" text-anchor="middle" transform="rotate(-90 812 315)">→ output</text>
+
+    <g id="edges" fill="none"></g>
+    <g id="pulses" fill="var(--in)"></g>
+    <g id="nodes"></g>
+
+    <line x1="856" y1="80" x2="856" y2="470" stroke="var(--rail)" stroke-width="1.5" opacity="0.5"/>
+    <text id="pTitle"  class="pTitle"  x="884" y="128">A single parameter</text>
+    <foreignObject x="884" y="146" width="272" height="240">
+      <div xmlns="http://www.w3.org/1999/xhtml" id="pDescHtml"
+           style="font-family:ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:1.5;color:#9fb3c8;opacity:.9"></div>
+    </foreignObject>
+    <text id="pEmerge" class="pEmerge" x="884" y="432"></text>
+
+    <line x1="60" y1="512" x2="1120" y2="512" stroke="var(--rail)" stroke-width="3"/>
+    <g id="rail"></g>
+    <circle id="marker" cx="60" cy="512" r="8" fill="var(--hot)" filter="url(#g)"/>
+  </svg>
+</div>
+<script>
+(function(){
+  const NS="http://www.w3.org/2000/svg", R=Math.random;
+  const MAXLOG=14;                                  // 10^0 (1) … 10^14 (100 trillion)
+  const widths=[1,7,10,10,7,3];                     // small net → smooth even when full
+  const LEFT=110, RIGHT=760, TOP=90, BOT=450;
+  const nodesG=document.getElementById('nodes'), edgesG=document.getElementById('edges'), pulseG=document.getElementById('pulses');
+  const countT=document.getElementById('count'), unitT=document.getElementById('unit'), braineqT=document.getElementById('braineq');
+  const pTitle=document.getElementById('pTitle'), pDesc=document.getElementById('pDescHtml'), pEmerge=document.getElementById('pEmerge');
+  const marker=document.getElementById('marker');
+
+  const layers=widths.map((n,ci)=>{
+    const x = LEFT + (RIGHT-LEFT)*(ci/(widths.length-1));
+    const gap=(BOT-TOP)/(n+1);
+    const r=Math.max(5,13-Math.max(0,(n-6))*0.7);
+    const arr=[]; for(let i=0;i<n;i++) arr.push({x,y:TOP+gap*(i+1),r,ci,i,n});
+    return arr;
+  });
+  const all=layers.flat();
+  all.forEach(nd=>{
+    const c=document.createElementNS(NS,'circle');
+    c.setAttribute('cx',nd.x); c.setAttribute('cy',nd.y); c.setAttribute('r',nd.r);
+    const isIn=nd.ci===0, isOut=nd.ci===widths.length-1;
+    c.setAttribute('fill','var(--dim)'); c.setAttribute('stroke', isIn?'var(--in)':isOut?'var(--out)':'var(--node)');
+    c.setAttribute('stroke-width','2.3'); c.setAttribute('opacity','0');
+    nodesG.appendChild(c); nd.el=c; nd.isIn=isIn; nd.isOut=isOut; nd.flash=0; nd.shown=false;
+  });
+
+  const edges=[];
+  for(let l=0;l<layers.length-1;l++) for(const a of layers[l]) for(const b of layers[l+1]){
+    const w=Math.pow(R(),2.6);
+    const p=document.createElementNS(NS,'path');
+    p.setAttribute('d',`M${a.x},${a.y} C${(a.x+b.x)/2},${a.y} ${(a.x+b.x)/2},${b.y} ${b.x},${b.y}`);
+    p.setAttribute('stroke','var(--edge)'); p.setAttribute('stroke-width',(0.3+w*1.9).toFixed(2));
+    p.setAttribute('opacity','0'); edgesG.appendChild(p);
+    edges.push({p,a,b,w,shown:false,op:0.06+w*0.6});
+  }
+  const outFrom=new Map(all.map(nd=>[nd,edges.filter(e=>e.a===nd)]));
+  // spread the drawn network across the whole log range so it grows the entire time
+  edges.forEach((e,i)=> e.appear=Math.pow(10,(i/(edges.length-1))*MAXLOG));
+  all.forEach(nd=>nd.appear=Infinity);
+  edges.forEach(e=>{ if(e.appear<e.a.appear)e.a.appear=e.appear; if(e.appear<e.b.appear)e.b.appear=e.appear; });
+  layers[0].forEach(nd=>{ if(nd.appear===Infinity) nd.appear=1; });
+
+  const stages=[
+    {min:1,        t:"A single parameter",   d:"One dial. It turns one number into another — <b>y = w·x</b>. That's the whole model. It can't see or read; it scales one input to one output.", e:"● the atom of AI"},
+    {min:100,      t:"~100 parameters",      d:"A handful of connections — enough for <b>one simple decision</b> from a few inputs. 'Is it dark? light on.'", e:"● a decision appears"},
+    {min:10000,    t:"~10,000 — a “cell”",   d:"The first unit that does a real <b>job</b>: <b>recognize one thing</b> — a handwritten digit, the ZIP on your mail.", e:"● recognition emerges"},
+    {min:1000000,  t:"~1 million — an “organ”", d:"A whole <b>sense</b>: see objects, transcribe speech, unlock a phone by your face.", e:"● a full sense emerges"},
+    {min:100000000,t:"~100 million",         d:"Rich meaning. Real translation. It grasps that “bank” by a river ≠ “bank” with money.", e:"● meaning emerges"},
+    {min:1000000000,t:"~1 billion — GPT-2", d:"For the first time: <b>language</b>. It writes a believable paragraph. Roughly a honeybee's wiring.", e:"● language emerges"},
+    {min:20000000000,t:"~20 billion",        d:"A useful assistant. Follows instructions, writes working code, holds a real conversation.", e:"● instruction-following emerges"},
+    {min:1000000000000,t:"~1 trillion — GPT-4 / Claude", d:"Today's frontier: fluent reasoning across almost anything. In raw wiring, about a <b>mouse's brain</b> — impressive, but only ~1% of a human's.", e:"● human-level fluency · still ~1% of a human brain"},
+    {min:100000000000000,t:"~100 trillion — a human brain", d:"The connection count of a real human brain. AI has <b>not</b> reached this. It's the milestone the biggest models are still climbing toward.", e:"● not here yet"},
+  ];
+  function fmt(v){
+    if(v<1000) return Math.round(v).toString();
+    if(v<1e6)  return Math.round(v).toLocaleString('en-US');
+    if(v<1e9)  return (v/1e6).toFixed(v<1e7?1:0)+" million";
+    if(v<1e12) return (v/1e9).toFixed(v<1e10?1:0)+" billion";
+    return (v/1e12).toFixed(v<1e13?1:0)+" trillion";
+  }
+  function braineq(v){
+    if(v>=1e14) return "≈ a HUMAN brain (~100T synapses)";
+    if(v>=8e11) return "≈ a mouse's brain — about where GPT-4 sits";
+    if(v>=1e9)  return "≈ a honeybee's brain";
+    if(v>=1e7)  return "≈ a fruit-fly's brain";
+    if(v>=5e3)  return "≈ a roundworm's wiring";
+    return "";
+  }
+  const railG=document.getElementById('rail');
+  [["1",0],["10K",4],["1M",6],["1B",9],["1T",12],["100T",14]].forEach(([lab,e])=>{
+    const x=60+(1120-60)*(e/MAXLOG);
+    const tk=document.createElementNS(NS,'line'); tk.setAttribute('x1',x);tk.setAttribute('x2',x);tk.setAttribute('y1',506);tk.setAttribute('y2',518);tk.setAttribute('stroke','var(--rail)');tk.setAttribute('stroke-width',2); railG.appendChild(tk);
+    const t=document.createElementNS(NS,'text'); t.setAttribute('class','tick');t.setAttribute('x',x);t.setAttribute('y',534);t.setAttribute('text-anchor','middle');t.textContent=lab; railG.appendChild(t);
+  });
+
+  const MAXP=30; const pulseEls=[];
+  for(let i=0;i<MAXP;i++){ const d=document.createElementNS(NS,'circle'); d.setAttribute('r',3.4); d.setAttribute('opacity','0'); pulseG.appendChild(d); pulseEls.push(d); }
+  let pulses=[];
+
+  let litNodes=new Set(), startTs=null, lastTs=null, lastFire=0, cycleIdx=0;
+  const GROW=30, HOLD=5, CYCLE=GROW+HOLD;
+  const FREEZE=new URLSearchParams(location.search).get('hold')==='1';
+  function fire(nd){ nd.flash=1; litNodes.add(nd);
+    if(nd.isOut || pulses.length>=MAXP) return; let s=0;
+    for(const e of outFrom.get(nd)){ if(s>=2||pulses.length>=MAXP)break; if(e.shown && R()<e.w*0.85){ pulses.push({e,seg:0}); s++; } } }
+  function resetGrow(){
+    for(const nd of all){ nd.shown=false; nd.flash=0; nd.el.setAttribute('opacity','0'); nd.el.setAttribute('fill','var(--dim)'); nd.el.setAttribute('r',nd.r); }
+    for(const e of edges){ e.shown=false; e.p.setAttribute('opacity','0'); }
+    pulses.length=0; litNodes.clear(); pTitle.textContent='';
+  }
+
+  // scrub the bottom bar
+  let manual=false, manualProg=0, manualDirty=false, dragging=false;
+  const svg=document.getElementById('v');
+  const hint=document.createElementNS(NS,'text'); hint.setAttribute('x',1120); hint.setAttribute('y',497);
+  hint.setAttribute('text-anchor','end'); hint.setAttribute('class','tick'); hint.textContent='◀ click or drag the bar to explore · double-click to resume ▶'; svg.appendChild(hint);
+  function applyProg(prog){
+    const rv=Math.pow(10,prog*MAXLOG);
+    for(const nd of all){ const on=rv>=nd.appear; nd.shown=on; nd.el.setAttribute('opacity',on?'1':'0'); if(!on){ nd.el.setAttribute('fill','var(--dim)'); nd.el.setAttribute('r',nd.r); litNodes.delete(nd); } }
+    for(const e of edges){ const on=rv>=e.appear; e.shown=on; e.p.setAttribute('opacity',on?e.op.toFixed(3):'0'); }
+    pulses.length=0;
+  }
+  function progFromEvent(ev){ const r=svg.getBoundingClientRect(); const vx=(ev.clientX-r.left)/r.width*1180; return Math.max(0,Math.min(1,(vx-60)/(1120-60))); }
+  svg.addEventListener('pointerdown',ev=>{ const r=svg.getBoundingClientRect(); const vy=(ev.clientY-r.top)/r.height*560; if(vy>475){ dragging=true; manual=true; manualProg=progFromEvent(ev); manualDirty=true; try{parent.postMessage('grow-scrub','*');}catch(e){} } });
+  svg.addEventListener('pointermove',ev=>{ if(dragging){ manualProg=progFromEvent(ev); manualDirty=true; } });
+  window.addEventListener('pointerup',()=>{ dragging=false; });
+  svg.addEventListener('dblclick',()=>{ manual=false; startTs=null; resetGrow(); });
+
+  function tick(ts){
+    if(startTs==null){ startTs=ts; lastTs=ts; }
+    const dt=Math.min(0.05,(ts-lastTs)/1000); lastTs=ts;
+    let prog;
+    if(manual){ prog=manualProg; if(manualDirty){ applyProg(prog); manualDirty=false; } }
+    else {
+      const el=(ts-startTs)/1000;
+      if(!FREEZE){ const ci=Math.floor(el/CYCLE); if(ci!==cycleIdx){ cycleIdx=ci; resetGrow(); } }
+      const ct = FREEZE ? Math.min(el, GROW) : el%CYCLE;
+      prog=Math.min(1, ct/GROW);
+      const rv=Math.pow(10,prog*MAXLOG);
+      for(const nd of all){ if(!nd.shown && rv>=nd.appear){ nd.shown=true; nd.el.setAttribute('opacity','1'); } }
+      for(const e of edges){ if(!e.shown && rv>=e.appear){ e.a.shown=true; e.a.el.setAttribute('opacity','1'); e.b.shown=true; e.b.el.setAttribute('opacity','1'); e.shown=true; e.p.setAttribute('opacity',e.op.toFixed(3)); } }
+    }
+    const logp=prog*MAXLOG, val=Math.pow(10,logp);
+
+    for(const nd of litNodes){ nd.flash-=dt*3.2;
+      if(nd.flash<=0.12){ nd.el.setAttribute('fill','var(--dim)'); nd.el.setAttribute('r',nd.r); litNodes.delete(nd); }
+      else { nd.el.setAttribute('fill', nd.isIn?'var(--in)':nd.isOut?'var(--out)':'var(--hot)'); nd.el.setAttribute('r',(nd.r+2).toFixed(1)); } }
+    if(ts-lastFire>150){ lastFire=ts; for(const nd of layers[0]) if(nd.shown && pulses.length<MAXP && R()<0.6) fire(nd); }
+    const next=[];
+    for(let i=0;i<pulses.length;i++){ const pl=pulses[i]; pl.seg+=dt*3.4; if(pl.seg>=1){ fire(pl.e.b); } else next.push(pl); }
+    pulses=next;
+    for(let i=0;i<MAXP;i++){ const d=pulseEls[i], pl=pulses[i];
+      if(pl){ const {a,b}=pl.e; d.setAttribute('cx',(a.x+(b.x-a.x)*pl.seg).toFixed(1)); d.setAttribute('cy',(a.y+(b.y-a.y)*pl.seg).toFixed(1)); d.setAttribute('fill','var(--hot)'); d.setAttribute('opacity','0.95'); }
+      else d.setAttribute('opacity','0'); }
+
+    countT.textContent=fmt(val);
+    unitT.textContent = val<1000?'parameter'+(Math.round(val)===1?'':'s'):'parameters';
+    braineqT.textContent = braineq(val);
+    let s=stages[0]; for(const st of stages) if(val>=st.min*0.999) s=st;
+    if(pTitle.textContent!==s.t){ pTitle.textContent=s.t; pDesc.innerHTML=s.d; pEmerge.textContent=s.e; }
+    marker.setAttribute('cx', 60+(1120-60)*(logp/MAXLOG)); marker.setAttribute('r', dragging?10:8);
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>

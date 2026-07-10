@@ -1,0 +1,101 @@
+<title>AI for Dummies — Nested Dolls (AI ⊃ ML ⊃ Deep Learning ⊃ GenAI)</title>
+<style>
+  :root{
+    --bg:transparent; --ink:#9fb3c8; --sub:#6b7f92;
+    --ai:#8b93a1; --ml:#33c0e0; --dl:#ffd23a; --gen:#4ade80;
+  }
+  html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;font-family:ui-sans-serif,system-ui,sans-serif}
+  #wrap{position:fixed;inset:0;display:grid;place-items:center}
+  svg{width:min(97vw,1180px);height:auto;overflow:visible}
+  .kick{fill:var(--ink);font-size:13px;letter-spacing:.16em;text-transform:uppercase;opacity:.55}
+  .boxlbl{font-size:16px;font-weight:800;letter-spacing:.02em}
+  .lgTitle{font-size:18px;font-weight:800}
+  .lgDesc{fill:var(--ink);font-size:13px;opacity:.85}
+  .lgEx{fill:var(--sub);font-size:12px;font-style:italic}
+  .foot{fill:var(--ink);font-size:14px;opacity:.7}
+  @media (prefers-color-scheme:light){ :root{ --ink:#5b6b7a; --sub:#8493a2; --ai:#6b7686; } }
+</style>
+<div id="wrap">
+  <svg id="v" viewBox="0 0 1180 600" xmlns="http://www.w3.org/2000/svg">
+    <text class="kick" x="60" y="38">four words, four nested boxes — each inside the last</text>
+
+    <!-- nested boxes (outer → inner) -->
+    <g id="boxes">
+      <g id="b0"><rect x="70"  y="80"  width="640" height="470" rx="18" fill="none" stroke="var(--ai)"  stroke-width="2.5"/><text class="boxlbl" x="90"  y="108" fill="var(--ai)">Artificial Intelligence</text></g>
+      <g id="b1"><rect x="130" y="140" width="520" height="360" rx="16" fill="none" stroke="var(--ml)"  stroke-width="2.5"/><text class="boxlbl" x="150" y="168" fill="var(--ml)">Machine Learning</text></g>
+      <g id="b2"><rect x="190" y="200" width="400" height="250" rx="14" fill="none" stroke="var(--dl)"  stroke-width="2.5"/><text class="boxlbl" x="210" y="228" fill="var(--dl)">Deep Learning</text></g>
+      <g id="b3"><rect x="250" y="262" width="280" height="128" rx="12" fill="none" stroke="var(--gen)" stroke-width="3"/><text class="boxlbl" x="270" y="290" fill="var(--gen)">Generative AI</text>
+        <text x="270" y="330" font-size="13" fill="var(--gen)" opacity="0.9">ChatGPT · Midjourney</text>
+        <text x="270" y="352" font-size="13" fill="var(--gen)" opacity="0.9">creates new things</text></g>
+    </g>
+
+    <!-- legend -->
+    <line x1="746" y1="90" x2="746" y2="500" stroke="var(--ink)" stroke-width="1.5" opacity="0.25"/>
+    <g id="legend"></g>
+
+    <text id="foot" class="foot" x="60" y="580" opacity="0">a spam filter is AI but not generative  ·  ChatGPT is all four</text>
+  </svg>
+</div>
+<script>
+(function(){
+  const NS="http://www.w3.org/2000/svg";
+  const data=[
+    {id:"b0",col:"var(--ai)", title:"Artificial Intelligence",
+     desc:"The whole goal: machines doing things that normally need human intelligence. Even old hand-written rulebooks count.",
+     ex:"e.g. Deep Blue & Stockfish (chess), spam filters"},
+    {id:"b1",col:"var(--ml)", title:"Machine Learning",
+     desc:"Instead of a human writing every rule, you SHOW it thousands of examples and it learns the rules itself.",
+     ex:"e.g. a spam filter learning junk from millions of emails"},
+    {id:"b2",col:"var(--dl)", title:"Deep Learning",
+     desc:"Machine learning done with big neural networks (the ‘knobs’). This cracked vision, speech, and language.",
+     ex:"e.g. face unlock, Siri & Alexa"},
+    {id:"b3",col:"var(--gen)",title:"Generative AI",
+     desc:"Deep learning that CREATES — text, images, music, code — instead of just sorting or predicting. The newest box.",
+     ex:"e.g. ChatGPT, Midjourney, Dall·E"},
+  ];
+
+  // build legend rows
+  const legend=document.getElementById('legend');
+  const rowY=[130,232,334,436];
+  const rows=data.map((d,i)=>{
+    const g=document.createElementNS(NS,'g'); g.setAttribute('opacity','0');
+    const y=rowY[i];
+    const sw=document.createElementNS(NS,'rect'); sw.setAttribute('x',770);sw.setAttribute('y',y-16);sw.setAttribute('width',18);sw.setAttribute('height',18);sw.setAttribute('rx',4);sw.setAttribute('fill','none');sw.setAttribute('stroke',d.col);sw.setAttribute('stroke-width',3); g.appendChild(sw);
+    const t=document.createElementNS(NS,'text'); t.setAttribute('class','lgTitle');t.setAttribute('x',800);t.setAttribute('y',y);t.setAttribute('fill',d.col);t.textContent=d.title; g.appendChild(t);
+    // wrapped desc via foreignObject
+    const fo=document.createElementNS(NS,'foreignObject'); fo.setAttribute('x',770);fo.setAttribute('y',y+8);fo.setAttribute('width',360);fo.setAttribute('height',52);
+    const div=document.createElement('div'); div.setAttribute('xmlns','http://www.w3.org/1999/xhtml');
+    div.style.cssText='font-family:ui-sans-serif,system-ui,sans-serif;font-size:13px;line-height:1.42;color:#9fb3c8;opacity:.88'; div.textContent=d.desc; fo.appendChild(div); g.appendChild(fo);
+    const ex=document.createElementNS(NS,'text'); ex.setAttribute('class','lgEx');ex.setAttribute('x',800);ex.setAttribute('y',y+72);ex.setAttribute('fill',d.col);ex.textContent=d.ex; ex.setAttribute('opacity','0.75'); g.appendChild(ex);
+    legend.appendChild(g);
+    return g;
+  });
+
+  const boxes=data.map(d=>document.getElementById(d.id));
+  const foot=document.getElementById('foot');
+
+  // timeline (seconds): reveal box i at REVEAL[i], all shown, hold, loop
+  const REVEAL=[0.4, 3.8, 7.2, 10.6], FOOT=13.5, CYCLE=19, FINAL=15.2;
+  const HOLD=new URLSearchParams(location.search).get('hold')==='1';
+  let startTs=null;
+  function ease(x){ return x<0?0:x>1?1:(1-Math.pow(1-x,3)); }
+
+  function tick(ts){
+    if(startTs==null) startTs=ts;
+    let el=(ts-startTs)/1000; el = HOLD ? Math.min(el, FINAL) : el%CYCLE;
+    for(let i=0;i<4;i++){
+      const a=ease((el-REVEAL[i])/0.9);        // 0.9s fade/scale in
+      boxes[i].setAttribute('opacity', a.toFixed(3));
+      // gentle pop: scale from 0.96→1 around its own centre
+      const bb=boxes[i].querySelector('rect');
+      const cx=+bb.getAttribute('x')+ +bb.getAttribute('width')/2, cy=+bb.getAttribute('y')+ +bb.getAttribute('height')/2;
+      const s=(0.96+0.04*a).toFixed(3);
+      boxes[i].setAttribute('transform',`translate(${(cx*(1-s)).toFixed(1)},${(cy*(1-s)).toFixed(1)}) scale(${s})`);
+      rows[i].setAttribute('opacity', a.toFixed(3));
+    }
+    foot.setAttribute('opacity', ease((el-FOOT)/0.8).toFixed(3));
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>

@@ -1,0 +1,80 @@
+<title>AI for Dummies — Guessing the Next Word</title>
+<style>
+  :root{ --bg:transparent; --ink:#9fb3c8; --tok:#33c0e0; --new:#7defff; --bar:#3a4a55; --win:#ffd23a; --seed:#4ade80;}
+  html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;font-family:ui-sans-serif,system-ui,sans-serif}
+  #wrap{position:fixed;inset:0;display:grid;place-items:center}
+  svg{width:min(97vw,1160px);height:auto;overflow:visible}
+  .kick{fill:var(--ink);font-size:13px;letter-spacing:.15em;text-transform:uppercase;opacity:.55}
+  .tok{font-size:22px;font-weight:700}
+  .q{fill:var(--ink);font-size:15px;opacity:.7}
+  .cand{font-size:17px;font-weight:600}
+  .pct{font-size:13px;fill:var(--ink);opacity:.7}
+  @media (prefers-color-scheme:light){ :root{ --ink:#5b6b7a; --bar:#d3dde5; } }
+</style>
+<div id="wrap">
+  <svg id="v" viewBox="0 0 1160 520" xmlns="http://www.w3.org/2000/svg">
+    <defs><filter id="g" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <text class="kick" x="60" y="42">it looks at the words so far… and guesses the next one</text>
+    <g id="sentence"></g>
+    <text class="q" x="60" y="250">most likely next word:</text>
+    <g id="bars"></g>
+  </svg>
+</div>
+<script>
+(function(){
+  const NS="http://www.w3.org/2000/svg";
+  const seed=["The","capital","of","France","is"];
+  const steps=[
+    [["Paris",0.97],["London",0.01],["Rome",0.01],["a",0.01]],
+    [[",",0.55],["—",0.20],["and",0.15],["is",0.10]],
+    [["a",0.45],["the",0.30],["and",0.15],["home",0.10]],
+    [["city",0.62],["place",0.18],["town",0.12],["capital",0.08]],
+    [["known",0.5],["famous",0.3],["full",0.12],["loved",0.08]],
+    [["for",0.85],["as",0.08],["to",0.04],["by",0.03]],
+    [["its",0.7],["the",0.15],["great",0.1],["fine",0.05]],
+    [["art",0.4],["food",0.3],["history",0.2],["lights",0.1]],
+  ];
+  const sentG=document.getElementById('sentence'), barsG=document.getElementById('bars');
+  const HOLD=new URLSearchParams(location.search).get('hold')==='1';
+  let tokens=[], startTs=null, stepIdx=0, phase=0, phaseStart=0;
+
+  function renderSentence(pending){
+    sentG.innerHTML=''; let x=60; const y=140;
+    const draw=(w,fill,glow)=>{
+      const t=document.createElementNS(NS,'text'); t.setAttribute('class','tok'); t.setAttribute('x',x); t.setAttribute('y',y); t.setAttribute('fill',fill); if(glow)t.setAttribute('filter','url(#g)'); t.textContent=w; sentG.appendChild(t);
+      x += w.length*13 + 14;
+    };
+    tokens.forEach((w,i)=> draw(w, i<seed.length?'var(--seed)':'var(--tok)', false));
+    if(pending) draw(pending,'var(--new)',true);
+  }
+  function renderBars(cands, chosenReveal){
+    barsG.innerHTML=''; const x0=60, y0=280, bw=560, rh=44;
+    cands.forEach((c,i)=>{
+      const y=y0+i*rh, [w,p]=c, top=i===0;
+      const bg=document.createElementNS(NS,'rect'); bg.setAttribute('x',x0);bg.setAttribute('y',y);bg.setAttribute('width',bw);bg.setAttribute('height',30);bg.setAttribute('rx',6);bg.setAttribute('fill','var(--bar)');bg.setAttribute('opacity','0.25');barsG.appendChild(bg);
+      const fill=document.createElementNS(NS,'rect'); fill.setAttribute('x',x0);fill.setAttribute('y',y);fill.setAttribute('width',bw*p);fill.setAttribute('height',30);fill.setAttribute('rx',6);fill.setAttribute('fill', top&&chosenReveal?'var(--win)':'var(--tok)');fill.setAttribute('opacity', top?0.95:0.5);barsG.appendChild(fill);
+      const t=document.createElementNS(NS,'text'); t.setAttribute('class','cand'); t.setAttribute('x',x0+12);t.setAttribute('y',y+21);t.setAttribute('fill', top&&chosenReveal?'#0e1620':'var(--ink)');t.textContent=w;barsG.appendChild(t);
+      const pc=document.createElementNS(NS,'text'); pc.setAttribute('class','pct');pc.setAttribute('x',x0+bw+40);pc.setAttribute('y',y+21);pc.setAttribute('text-anchor','end');pc.textContent=Math.round(p*100)+'%';barsG.appendChild(pc);
+    });
+  }
+
+  function reset(){ tokens=seed.slice(); stepIdx=0; phase=0; }
+  reset();
+
+  function tick(ts){
+    if(startTs==null){ startTs=ts; phaseStart=ts; }
+    const dt=(ts-phaseStart)/1000;
+    if(stepIdx>=steps.length){ // hold full sentence, then restart
+      renderSentence(null); barsG.innerHTML='';
+      if(!HOLD && dt>2.4){ reset(); phaseStart=ts; }
+      requestAnimationFrame(tick); return;
+    }
+    const cands=steps[stepIdx];
+    if(phase===0){ renderSentence(null); renderBars(cands,false); if(dt>1.0){ phase=1; phaseStart=ts; } }        // show candidates
+    else if(phase===1){ renderBars(cands,true); renderSentence(cands[0][0]); if(dt>0.9){ phase=2; phaseStart=ts; } } // reveal winner
+    else { tokens.push(cands[0][0]); stepIdx++; phase=0; phaseStart=ts; }                                          // commit
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>

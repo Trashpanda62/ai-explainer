@@ -1,0 +1,88 @@
+<title>AI for Dummies — Wrap</title>
+<style>
+  :root{ --bg:transparent; --ink:#9fb3c8; --node:#2a3540; --edge:#3a4a55; --hot:#7defff; --node2:#33c0e0; --gold:#ffd23a; --good:#4ade80;}
+  html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;font-family:ui-sans-serif,system-ui,sans-serif}
+  #wrap{position:fixed;inset:0;display:grid;place-items:center}
+  svg{width:min(97vw,1160px);height:auto;overflow:visible}
+  .step{font-size:22px;font-weight:700}
+  .num{font-size:15px;font-weight:800;fill:#0e1620}
+  .fin{fill:var(--hot);font-size:40px;font-weight:800}
+  .sub{fill:var(--ink);font-size:17px;opacity:.8}
+  @media (prefers-color-scheme:light){ :root{ --ink:#5b6b7a; --node:#d3dde5; --edge:#cfdae2; } }
+</style>
+<div id="wrap">
+  <svg id="v" viewBox="0 0 1160 520" xmlns="http://www.w3.org/2000/svg">
+    <defs><filter id="g" x="-70%" y="-70%" width="240%" height="240%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <g id="edges" fill="none"></g>
+    <g id="pulses" fill="var(--gold)"></g>
+    <g id="nodes"></g>
+    <g id="steps"></g>
+    <text id="fin" class="fin" x="580" y="452" text-anchor="middle" opacity="0">That's artificial intelligence.</text>
+    <text id="sub" class="sub" x="580" y="486" text-anchor="middle" opacity="0">not magic — just scale</text>
+  </svg>
+</div>
+<script>
+(function(){
+  const NS="http://www.w3.org/2000/svg", R=Math.random;
+  const HOLD=new URLSearchParams(location.search).get('hold')==='1';
+  const edgesG=document.getElementById('edges'), pulseG=document.getElementById('pulses'), nodesG=document.getElementById('nodes');
+  const cols=[[230,4],[430,7],[630,7],[830,4]], top=64, bot=300;
+  const layers=cols.map(([x,n])=>{ const ys=[],gap=(bot-top)/(n+1); for(let i=0;i<n;i++)ys.push(top+gap*(i+1)); return ys.map(y=>({x,y,ph:R()*6.28,flash:0})); });
+  const nodes=layers.flat();
+  const edges=[];
+  for(let l=0;l<layers.length-1;l++)for(const a of layers[l])for(const b of layers[l+1]){ if(R()<0.42)continue;
+    const p=document.createElementNS(NS,'path'); p.setAttribute('d',`M${a.x},${a.y} C${(a.x+b.x)/2},${a.y} ${(a.x+b.x)/2},${b.y} ${b.x},${b.y}`);
+    p.setAttribute('fill','none'); p.setAttribute('stroke','var(--edge)'); p.setAttribute('stroke-width','1.2'); p.setAttribute('opacity','0.55'); edgesG.appendChild(p);
+    edges.push({a,b,w:0.4+R()*0.6}); }
+  const outFrom=new Map(nodes.map(nd=>[nd,edges.filter(e=>e.a===nd)]));
+  nodes.forEach(nd=>{ const c=document.createElementNS(NS,'circle'); c.setAttribute('cx',nd.x);c.setAttribute('cy',nd.y);c.setAttribute('r',10);
+    c.setAttribute('fill','var(--node)');c.setAttribute('stroke','var(--node2)');c.setAttribute('stroke-width','2'); nodesG.appendChild(c); nd.el=c; });
+
+  // pulse pool
+  const MAXP=26, pulseEls=[]; for(let i=0;i<MAXP;i++){ const d=document.createElementNS(NS,'circle'); d.setAttribute('r',3.6); d.setAttribute('opacity','0'); d.setAttribute('filter','url(#g)'); pulseG.appendChild(d); pulseEls.push(d); }
+  let pulses=[];
+  function fire(nd){ nd.flash=1; for(const e of outFrom.get(nd)){ if(pulses.length<MAXP && R()<e.w*0.8) pulses.push({e,seg:0}); } }
+
+  const steps=[["1","millions of dials it tuned itself"],["2","to guess the next word"],["3","turning any input into an output"]];
+  const stepsG=document.getElementById('steps');
+  const stepEls=steps.map((s,i)=>{ const y=318+i*38, g=document.createElementNS(NS,'g'); g.setAttribute('opacity','0');
+    g.innerHTML=`<circle cx="360" cy="${y-7}" r="15" fill="var(--gold)"/><text class="num" x="360" y="${y-7}" text-anchor="middle" dominant-baseline="middle">${s[0]}</text>
+      <text class="step" x="392" y="${y}" fill="var(--ink)">${s[1]}</text>`; stepsG.appendChild(g); return g; });
+
+  const fin=document.getElementById('fin'), sub=document.getElementById('sub');
+  const ease=x=>x<0?0:x>1?1:1-Math.pow(1-x,3);
+  const CYCLE=13, FINAL=9.5; let startTs=null, lastTs=null, lastFire=0;
+
+  function tick(ts){
+    if(startTs==null){ startTs=ts; lastTs=ts; }
+    const dt=Math.min(0.05,(ts-lastTs)/1000); lastTs=ts;
+    let el=(ts-startTs)/1000; el = HOLD? Math.min(el,FINAL) : el%CYCLE;
+    if(HOLD && el>=FINAL){} // frozen visuals below still animate the brain (kept alive)
+    const life=(ts-startTs)/1000;    // brain stays alive on real time even when frozen
+
+    // fire inputs continuously
+    if(ts-lastFire>320){ lastFire=ts; layers[0].forEach(nd=>{ if(R()<0.7) fire(nd); }); }
+    // node pulse: base shimmer + flash
+    nodes.forEach(nd=>{ if(nd.flash>0) nd.flash-=dt*2.2;
+      const shim=0.5+0.5*Math.sin(life*2.2+nd.ph);
+      const lit=nd.flash>0.2;
+      nd.el.setAttribute('fill', lit?'var(--hot)':(shim>0.6?'var(--node2)':'var(--node)'));
+      nd.el.setAttribute('opacity',(0.55+shim*0.45).toFixed(2));
+      nd.el.setAttribute('r', lit?(12).toFixed(0):10);
+      nd.el.setAttribute('filter', lit?'url(#g)':''); });
+    // advance pulses
+    const next=[];
+    for(let i=0;i<pulses.length;i++){ const pl=pulses[i]; pl.seg+=dt*0.9; if(pl.seg>=1){ fire(pl.e.b); } else next.push(pl); }
+    pulses=next;
+    for(let i=0;i<MAXP;i++){ const d=pulseEls[i], pl=pulses[i];
+      if(pl){ const {a,b}=pl.e; d.setAttribute('cx',(a.x+(b.x-a.x)*pl.seg).toFixed(1)); d.setAttribute('cy',(a.y+(b.y-a.y)*pl.seg).toFixed(1)); d.setAttribute('opacity','0.95'); }
+      else d.setAttribute('opacity','0'); }
+
+    stepEls.forEach((g,i)=> g.setAttribute('opacity', ease((el-(0.6+i*1.1))/0.6).toFixed(2)));
+    fin.setAttribute('opacity', ease((el-4.6)/0.7).toFixed(2));
+    sub.setAttribute('opacity', ease((el-5.6)/0.7).toFixed(2));
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>

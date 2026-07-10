@@ -1,0 +1,68 @@
+<title>AI for Dummies — Attention</title>
+<style>
+  :root{ --bg:transparent; --ink:#9fb3c8; --word:#8b93a1; --it:#ffd23a; --link:#33c0e0; --win:#7defff; --answer:#4ade80;}
+  html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;font-family:ui-sans-serif,system-ui,sans-serif}
+  #wrap{position:fixed;inset:0;display:grid;place-items:center}
+  svg{width:min(97vw,1160px);height:auto;overflow:visible}
+  .kick{fill:var(--ink);font-size:13px;letter-spacing:.15em;text-transform:uppercase;opacity:.55}
+  .word{font-size:26px;font-weight:700}
+  .q{fill:var(--ink);font-size:16px;opacity:.8}
+  .ans{font-size:18px;font-weight:700;fill:var(--answer)}
+  @media (prefers-color-scheme:light){ :root{ --ink:#5b6b7a; --word:#6b7686; } }
+</style>
+<div id="wrap">
+  <svg id="v" viewBox="0 0 1160 460" xmlns="http://www.w3.org/2000/svg">
+    <defs><filter id="g" x="-70%" y="-70%" width="240%" height="240%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <text class="kick" x="60" y="46">every word looks at every other — and weighs what matters</text>
+    <text class="q" x="580" y="96" text-anchor="middle">“…because <tspan fill="#ffd23a" font-weight="700">it</tspan> was too big.”  —  what is “it”?</text>
+    <g id="links"></g>
+    <g id="words"></g>
+    <text id="answer" class="ans" x="580" y="410" text-anchor="middle" opacity="0">attention weighs every word → “it” = the trophy</text>
+  </svg>
+</div>
+<script>
+(function(){
+  const NS="http://www.w3.org/2000/svg";
+  // sentence with per-word attention weight from "it"
+  const words=[
+    ["The",0.02],["trophy",1.0],["didn’t",0.05],["fit",0.15],["in",0.02],["the",0.02],
+    ["suitcase",0.45],["because",0.05],["it",null],["was",0.05],["too",0.1],["big",0.3]
+  ];
+  const y=210; let x=90; const pos=[];
+  const wordsG=document.getElementById('words'), linksG=document.getElementById('links'), answer=document.getElementById('answer');
+  words.forEach(([w])=>{ const t=document.createElementNS(NS,'text'); t.setAttribute('class','word'); t.setAttribute('x',x); t.setAttribute('y',y); t.textContent=w;
+    const isIt=w==="it"; t.setAttribute('fill', isIt?'var(--it)':'var(--word)'); if(isIt)t.setAttribute('filter','url(#g)');
+    wordsG.appendChild(t); pos.push({x:x+w.length*7, y, w, el:t}); x+=w.length*15+18; });
+  const itIdx=words.findIndex(a=>a[0]==="it"); const it=pos[itIdx];
+  // build links from "it" to each weighted word
+  const links=[];
+  words.forEach((wd,i)=>{ if(wd[1]==null) return; const p=pos[i];
+    const path=document.createElementNS(NS,'path');
+    const midY=y-70 - wd[1]*40;
+    path.setAttribute('d',`M${it.x},${y-14} Q${(it.x+p.x)/2},${midY} ${p.x},${y-14}`);
+    path.setAttribute('fill','none'); path.setAttribute('stroke','var(--link)');
+    path.setAttribute('stroke-width',(0.6+wd[1]*6).toFixed(2)); path.setAttribute('opacity','0');
+    linksG.appendChild(path); links.push({path,w:wd[1],target:pos[i]});
+  });
+
+  let startTs=null; const CYCLE=8, FINAL=5.7, HOLD=new URLSearchParams(location.search).get('hold')==='1', ease=x=>x<0?0:x>1?1:1-Math.pow(1-x,3);
+  function tick(ts){
+    if(startTs==null) startTs=ts;
+    let el=(ts-startTs)/1000; el = HOLD ? Math.min(el, FINAL) : el%CYCLE;
+    const grow=ease(el/2.2);            // links fan out
+    const settle=ease((el-2.6)/1.4);    // weak links fade, strongest stays
+    links.forEach(L=>{
+      const base=(0.12+L.w*0.8)*grow;
+      const op = L.w>0.9 ? base : base*(1-settle*0.85);
+      L.path.setAttribute('opacity', op.toFixed(3));
+    });
+    // highlight trophy as the answer
+    const trophy=links.find(L=>L.w>0.9).target;
+    trophy.el.setAttribute('fill', settle>0.4?'var(--win)':'var(--word)');
+    trophy.el.setAttribute('filter', settle>0.4?'url(#g)':'');
+    answer.setAttribute('opacity', ease((el-4.4)/0.8).toFixed(3));
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>

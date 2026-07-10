@@ -1,0 +1,105 @@
+<title>AI for Dummies — Scale Ladder (atom → world)</title>
+<style>
+  :root{
+    --bg:transparent; --ink:#9fb3c8; --dim:#33414d; --live:#7defff; --live2:#33c0e0;
+    --accent:#ffd23a; --rail:#3a4a55; --good:#4ade80;
+  }
+  html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;font-family:ui-sans-serif,system-ui,sans-serif}
+  #wrap{position:fixed;inset:0;display:grid;place-items:center}
+  svg{width:min(97vw,1180px);height:auto;overflow:visible}
+  .bio{fill:var(--ink);font-size:18px;font-weight:700}
+  .par{fill:var(--accent);font-size:14px;font-weight:700}
+  .cap{fill:var(--ink);font-size:11px;opacity:.72}
+  .here{fill:var(--good);font-size:12px;font-weight:800}
+  .mul{fill:var(--ink);font-size:11px;opacity:.4}
+  .title{fill:var(--ink);font-size:13px;letter-spacing:.16em;text-transform:uppercase;opacity:.5}
+  .ih{fill:var(--ink);font-size:14px;font-weight:800;letter-spacing:.02em}
+  .ir{fill:var(--ink);font-size:13.5px;opacity:.9}
+  .em{fill:var(--ink);font-size:12px;opacity:.55}
+  @media (prefers-color-scheme:light){ :root{ --ink:#5b6b7a; --dim:#c4d0da; --rail:#c9d4dd; } }
+</style>
+<div id="wrap">
+  <svg id="v" viewBox="0 0 1180 500" xmlns="http://www.w3.org/2000/svg">
+    <defs><filter id="g" x="-90%" y="-90%" width="280%" height="280%"><feGaussianBlur stdDeviation="4.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <text class="title" x="590" y="30" text-anchor="middle">AI size, felt as your body — where we are, and what's next</text>
+    <line x1="70" y1="150" x2="1110" y2="150" stroke="var(--rail)" stroke-width="2" opacity="0.5"/>
+    <g id="stages"></g>
+    <g id="info"></g>
+    <text class="em" x="590" y="484" text-anchor="middle">at every rung a new power appears the parts below never had — that's emergence, in AI and in you</text>
+  </svg>
+</div>
+<script>
+(function(){
+  const NS="http://www.w3.org/2000/svg";
+  const stages=[
+    {bio:"Atom",     par:"1 parameter",  cap:"a thermostat",       glyph:atom},
+    {bio:"Molecule", par:"~100",         cap:"a night-light",      glyph:molecule},
+    {bio:"Cell",     par:"~10,000",      cap:"reads mail ZIPs",    glyph:cell},
+    {bio:"Organ",    par:"~1 million",   cap:"face unlock",        glyph:eye},
+    {bio:"Brain",    par:"~1B – 1T",     cap:"GPT-4 · Claude",     glyph:brain, here:true},
+    {bio:"Human",    par:"~100 trillion",cap:"not here yet",       glyph:human},
+    {bio:"World",    par:"~10²⁴ +",      cap:"simulate a planet?", glyph:world},
+  ];
+  const xs=[92,258,424,590,756,922,1088];
+  const G=document.getElementById('stages');
+
+  function atom(c){ return `<ellipse rx="26" ry="10" fill="none" stroke="${c}" stroke-width="2.5"/><ellipse rx="26" ry="10" fill="none" stroke="${c}" stroke-width="2.5" transform="rotate(60)"/><ellipse rx="26" ry="10" fill="none" stroke="${c}" stroke-width="2.5" transform="rotate(120)"/><circle r="5" fill="${c}"/>`; }
+  function molecule(c){ return `<line x1="-16" y1="9" x2="0" y2="-13" stroke="${c}" stroke-width="2.5"/><line x1="16" y1="9" x2="0" y2="-13" stroke="${c}" stroke-width="2.5"/><line x1="-16" y1="9" x2="16" y2="9" stroke="${c}" stroke-width="2.5"/><circle cx="0" cy="-13" r="8" fill="${c}"/><circle cx="-16" cy="9" r="8" fill="${c}"/><circle cx="16" cy="9" r="8" fill="${c}"/>`; }
+  function cell(c){ return `<path d="M0,-24 C18,-24 27,-11 27,2 C27,16 16,25 0,25 C-16,25 -27,14 -27,0 C-27,-13 -18,-24 0,-24 Z" fill="none" stroke="${c}" stroke-width="2.5"/><circle cx="2" cy="2" r="8" fill="${c}"/>`; }
+  function eye(c){ return `<path d="M-30,0 C-13,-18 13,-18 30,0 C13,18 -13,18 -30,0 Z" fill="none" stroke="${c}" stroke-width="2.5"/><circle r="9" fill="none" stroke="${c}" stroke-width="2.5"/><circle r="4" fill="${c}"/>`; }
+  function brain(c){ return `<path d="M-4,-22 C-19,-24 -28,-13 -24,-4 C-31,2 -28,15 -17,17 C-13,24 4,24 6,17 C19,19 28,7 22,-2 C28,-11 19,-24 4,-22 C2,-28 -2,-28 -4,-22 Z" fill="none" stroke="${c}" stroke-width="2.5"/><path d="M0,-22 L0,19 M-13,-7 C-5,-5 -5,4 -13,6 M13,-7 C5,-5 5,4 13,6" fill="none" stroke="${c}" stroke-width="1.8"/>`; }
+  function human(c){ return `<circle cx="0" cy="-17" r="8" fill="${c}"/><path d="M0,-9 L0,13 M0,-4 L-13,6 M0,-4 L13,6 M0,13 L-10,28 M0,13 L10,28" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`; }
+  function world(c){ return `<circle r="24" fill="none" stroke="${c}" stroke-width="2.5"/><ellipse rx="10" ry="24" fill="none" stroke="${c}" stroke-width="1.6"/><line x1="-24" y1="0" x2="24" y2="0" stroke="${c}" stroke-width="1.6"/><path d="M-21.5,-11 H21.5 M-21.5,11 H21.5" stroke="${c}" stroke-width="1.3" fill="none"/>`; }
+
+  const groups=stages.map((s,i)=>{
+    const g=document.createElementNS(NS,'g'); g.setAttribute('transform',`translate(${xs[i]},150)`);
+    g.innerHTML=`
+      <g class="glyph" transform="translate(0,-42)"></g>
+      <circle class="dot" cx="0" cy="0" r="5"/>
+      <text class="bio" x="0" y="32" text-anchor="middle">${s.bio}</text>
+      <text class="par" x="0" y="54" text-anchor="middle">${s.par}</text>
+      <text class="cap" x="0" y="74" text-anchor="middle">${s.cap}</text>
+      ${s.here?`<text class="here" x="0" y="98" text-anchor="middle">▲ we are here</text>`:''}`;
+    G.appendChild(g);
+    if(i<stages.length-1){ const m=document.createElementNS(NS,'text'); m.setAttribute('class','mul'); m.setAttribute('x',(xs[i]+xs[i+1])/2); m.setAttribute('y',146); m.setAttribute('text-anchor','middle'); m.textContent='×'; G.appendChild(m); }
+    return g;
+  });
+
+  // "where are we / what's next" info panel
+  const info=document.getElementById('info');
+  const lines=[
+    {t:"Where we are, and what each thing needs:", cls:"ih", y:300},
+    {t:"• Today's frontier (GPT-4, Claude) ≈ a mouse's brain — powerful, but ~1% of a human's wiring.", cls:"ir", y:328},
+    {t:"• Self-driving cars: already on the road, running on ~billions of parameters plus lots of sensors.", cls:"ir", y:354},
+    {t:"• A general robot worker: needs ~trillions of parameters PLUS huge real-world training — not here yet.", cls:"ir", y:380},
+    {t:"• The next great goal is simulation: enough scale to model a whole planet and everyone on it — an estimated 10²⁴+ parameters. Astronomically far off.", cls:"ir", y:406},
+  ];
+  lines.forEach(l=>{ const t=document.createElementNS(NS,'text'); t.setAttribute('class',l.cls); t.setAttribute('x',92); t.setAttribute('y',l.y); t.textContent=l.t; info.appendChild(t); });
+
+  function paint(active, pulse){
+    stages.forEach((s,i)=>{
+      const g=groups[i], on=i<=active, hot=i===active;
+      const c = hot? 'var(--live)' : on? 'var(--live2)' : 'var(--dim)';
+      g.querySelector('.glyph').innerHTML = s.glyph(c);
+      g.querySelector('.glyph').setAttribute('filter', hot?'url(#g)':'');
+      const dot=g.querySelector('.dot'); dot.setAttribute('fill',c); dot.setAttribute('r', hot?7:5);
+      g.querySelector('.bio').style.opacity = on?1:0.4;
+      g.querySelector('.par').style.opacity = on?1:0.35;
+      g.querySelector('.cap').style.opacity = hot?0.9:(on?0.55:0.25);
+      const sc = hot? (1+0.06*pulse) : 1;
+      g.querySelector('.glyph').setAttribute('transform',`translate(0,-42) scale(${sc.toFixed(3)})`);
+    });
+  }
+
+  const HOLD=new URLSearchParams(location.search).get('hold')==='1';
+  let active=0, startTs=null, lastStep=0; const STEP=1.5;
+  function tick(ts){
+    if(startTs==null){ startTs=ts; lastStep=ts; }
+    const pulse=(Math.sin((ts-startTs)/1000*7)+1)/2;
+    paint(active,pulse);
+    if(ts-lastStep > STEP*1000){ lastStep=ts; if(active<stages.length-1) active++; else if(!HOLD) active=0; }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>

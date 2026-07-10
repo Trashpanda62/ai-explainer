@@ -1,0 +1,126 @@
+<title>AI for Dummies — One Parameter (single-knob learning)</title>
+<style>
+  :root{
+    --bg:transparent; --ink:#9fb3c8; --axis:#3a4a55; --pt:#ffd23a; --line:#33c0e0;
+    --line-hot:#7defff; --resid:#e0556b; --knob:#2a3540; --knob-ring:#33c0e0; --good:#4ade80;
+  }
+  html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;font-family:ui-sans-serif,system-ui,sans-serif}
+  #wrap{position:fixed;inset:0;display:grid;place-items:center}
+  svg{width:min(96vw,1100px);height:auto;overflow:visible}
+  .lbl{fill:var(--ink);font-size:14px}
+  .big{fill:var(--ink);font-size:30px;font-weight:700}
+  .cap{fill:var(--ink);font-size:15px;opacity:.65}
+  .tiny{fill:var(--ink);font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.5}
+  @media (prefers-color-scheme:light){ :root{ --axis:#c9d4dd; --knob:#dbe4ec; --ink:#5b6b7a; } }
+</style>
+<div id="wrap">
+  <svg id="v" viewBox="0 0 1100 470" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
+        <feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
+
+    <!-- KNOB (the single parameter) -->
+    <text class="tiny" x="200" y="70" text-anchor="middle">the one parameter</text>
+    <circle cx="200" cy="215" r="92" fill="var(--knob)" stroke="var(--knob-ring)" stroke-width="3"/>
+    <circle cx="200" cy="215" r="92" fill="none" stroke="var(--knob-ring)" stroke-width="3" opacity="0.25"/>
+    <line id="pointer" x1="200" y1="215" x2="200" y2="140" stroke="var(--line-hot)" stroke-width="6" stroke-linecap="round" filter="url(#glow)"/>
+    <circle cx="200" cy="215" r="10" fill="var(--line-hot)"/>
+    <text id="wval" class="big" x="200" y="352" text-anchor="middle">w = 0.00</text>
+    <text id="loss" class="lbl" x="200" y="384" text-anchor="middle" opacity="0.8">error: —</text>
+    <text id="status" class="lbl" x="200" y="410" text-anchor="middle" fill="var(--pt)">learning…</text>
+
+    <!-- PLOT -->
+    <line x1="430" y1="360" x2="1050" y2="360" stroke="var(--axis)" stroke-width="2"/>
+    <line x1="430" y1="360" x2="430" y2="70"  stroke="var(--axis)" stroke-width="2"/>
+    <text class="tiny" x="740" y="392" text-anchor="middle">input  x</text>
+    <text class="tiny" x="404" y="215" text-anchor="middle" transform="rotate(-90 404 215)">output  y</text>
+    <g id="resid" stroke="var(--resid)" stroke-width="1.6" opacity="0.55"></g>
+    <line id="fit" x1="430" y1="360" x2="1050" y2="360" stroke="var(--line)" stroke-width="4" stroke-linecap="round"/>
+    <g id="pts"></g>
+
+    <text class="cap" x="550" y="452" text-anchor="middle">one dial — turn it until the line fits the dots. that's the whole model.</text>
+  </svg>
+</div>
+<script>
+(function(){
+  const NS="http://www.w3.org/2000/svg", R=Math.random;
+  const OX=430, OY=360, SX=620, SY=250;         // plot origin + scales (line pivots at origin)
+  const ptsG=document.getElementById('pts'), residG=document.getElementById('resid');
+  const fit=document.getElementById('fit'), ptr=document.getElementById('pointer');
+  const wvalT=document.getElementById('wval'), lossT=document.getElementById('loss'), statusT=document.getElementById('status');
+
+  let pts=[], resids=[], w=0, tSlope=0, lr=0.9, settleFrames=0, holdFrames=0, run=0;
+
+  function newRun(){
+    run++;
+    tSlope = 0.4 + R()*0.8;                       // a fresh "truth" to learn (line through origin)
+    w = tSlope < 0.75 ? 1.55 : 0.05;              // start the dial FAR off so the sweep is visible
+    lr = 0.05;                                    // small steps → a slow, watchable descent
+    settleFrames=0; holdFrames=0;
+    // sample noisy data along y = tSlope * x
+    pts = []; ptsG.innerHTML=''; residG.innerHTML='';
+    const N=11;
+    for(let i=0;i<N;i++){
+      const x=0.08 + (i/(N-1))*0.92;
+      const y=tSlope*x + (R()-0.5)*0.09;         // small noise → best-fit error ≈ 0.001
+      pts.push({x,y});
+      const c=document.createElementNS(NS,'circle');
+      c.setAttribute('cx',OX+x*SX); c.setAttribute('cy',OY-y*SY); c.setAttribute('r',6.5);
+      c.setAttribute('fill','var(--pt)'); ptsG.appendChild(c);
+      const r=document.createElementNS(NS,'line'); residG.appendChild(r); resids.push(r);
+    }
+  }
+
+  function loss(){ let s=0; for(const p of pts){ const e=w*p.x - p.y; s+=e*e; } return s/pts.length; }
+
+  function draw(){
+    // line y = w*x  → two endpoints at x=0 (origin) and x=1
+    const x1=OX, y1=OY, x2=OX+1*SX, y2=OY-(w*1)*SY;
+    fit.setAttribute('x1',x1); fit.setAttribute('y1',y1); fit.setAttribute('x2',x2); fit.setAttribute('y2',y2);
+    const L=loss();
+    const good = L<0.02;
+    fit.setAttribute('stroke', good?'var(--line-hot)':'var(--line)');
+    fit.setAttribute('filter', good?'url(#glow)':'');
+    // residuals (vertical dot→line)
+    for(let i=0;i<pts.length;i++){
+      const p=pts[i], px=OX+p.x*SX, py=OY-p.y*SY, ly=OY-(w*p.x)*SY;
+      const r=resids[i]; r.setAttribute('x1',px); r.setAttribute('y1',py); r.setAttribute('x2',px); r.setAttribute('y2',ly);
+    }
+    // knob pointer: map w∈[0,1.6] → angle -135°..+135°
+    const ang=(-135 + Math.min(1.6,Math.max(0,w))/1.6*270) * Math.PI/180;
+    ptr.setAttribute('x2', 200 + Math.sin(ang)*74);
+    ptr.setAttribute('y2', 215 - Math.cos(ang)*74);
+    wvalT.textContent = 'w = '+w.toFixed(2);
+    lossT.textContent = 'error: '+L.toFixed(3);
+    return L;
+  }
+
+  function step(){
+    // gradient descent on the ONE parameter, with a little stochastic wobble (SGD realism)
+    let g=0; const sub = pts.filter(()=> R()<0.8);
+    const use = sub.length?sub:pts;
+    for(const p of use){ g += 2*(w*p.x - p.y)*p.x; }
+    g/=use.length;
+    w -= lr*g;
+  }
+
+  let t=0, frozen=false;
+  function tick(){
+    t++;
+    const L=draw();
+    if(frozen){                                    // converged — STOP and prove the best fit in green
+      lossT.setAttribute('fill','var(--good)');
+      statusT.textContent='best fit found ✓'; statusT.setAttribute('fill','var(--good)');
+      requestAnimationFrame(tick); return;
+    }
+    step();                                        // one gentle step every frame → a visible sweep
+    if(L<0.0016){ settleFrames++; if(settleFrames>60) frozen=true; }
+    else settleFrames=0;
+    statusT.textContent='learning…'; statusT.setAttribute('fill','var(--pt)');
+    requestAnimationFrame(tick);
+  }
+  newRun(); requestAnimationFrame(tick);
+})();
+</script>

@@ -1,0 +1,94 @@
+<title>AI for Dummies — Training</title>
+<style>
+  :root{ --bg:transparent; --ink:#9fb3c8; --chip:#33c0e0; --chipoff:#243039; --hot:#7defff; --gold:#ffd23a; --orange:#ff9d3a; --red:#ff5d6c; --good:#4ade80;}
+  html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;font-family:ui-sans-serif,system-ui,sans-serif}
+  #wrap{position:fixed;inset:0;display:grid;place-items:center}
+  svg{width:min(97vw,1160px);height:auto;overflow:visible}
+  .kick{fill:var(--ink);font-size:13px;letter-spacing:.15em;text-transform:uppercase;opacity:.55}
+  .lbl{fill:var(--ink);font-size:14px}
+  .clab{fill:var(--ink);font-size:14px;opacity:.8}
+  .pill{font-size:16px;font-weight:700}
+  .mul{fill:var(--ink);font-size:15px;font-weight:700;opacity:.7}
+  .pay{fill:var(--good);font-size:16px;font-weight:700}
+  @media (prefers-color-scheme:light){ :root{ --ink:#5b6b7a; --chipoff:#d3dde5; } }
+</style>
+<div id="wrap">
+  <svg id="v" viewBox="0 0 1160 520" xmlns="http://www.w3.org/2000/svg">
+    <defs><filter id="g" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <text class="kick" x="60" y="34">the AI tunes its own dials — and the bill is almost unimaginable</text>
+
+    <g id="chips"></g>
+    <text id="chipLbl" class="lbl" x="60" y="168" opacity="0">555,000 GPUs in one building (xAI's Colossus) · hundreds of thousands per model</text>
+
+    <g id="loop"></g>
+
+    <!-- three escalating cost cards -->
+    <g id="cardA" opacity="0">
+      <text class="clab" x="235" y="300" text-anchor="middle">one training run</text>
+      <text x="235" y="352" text-anchor="middle" fill="var(--gold)" font-size="30" font-weight="800">$1 billion</text>
+    </g>
+    <text id="mul1" class="mul" x="415" y="342" text-anchor="middle" opacity="0">— ×500 →</text>
+    <g id="cardB" opacity="0">
+      <text class="clab" x="585" y="300" text-anchor="middle">datacenters (Stargate)</text>
+      <text x="585" y="356" text-anchor="middle" fill="var(--orange)" font-size="36" font-weight="800">$500 billion</text>
+    </g>
+    <text id="mul2" class="mul" x="770" y="342" text-anchor="middle" opacity="0">— ×7 →</text>
+    <g id="cardC" opacity="0">
+      <text class="clab" x="945" y="300" text-anchor="middle">all AI buildout, by 2030</text>
+      <text x="945" y="360" text-anchor="middle" fill="var(--red)" font-size="42" font-weight="800" filter="url(#g)">$3–4 trillion</text>
+    </g>
+
+    <text id="pay" class="pay" x="580" y="448" text-anchor="middle" opacity="0">…yet once trained, every answer it gives you still costs about $0.0004</text>
+  </svg>
+</div>
+<script>
+(function(){
+  const NS="http://www.w3.org/2000/svg";
+  const HOLD=new URLSearchParams(location.search).get('hold')==='1';
+  const chipsG=document.getElementById('chips'), loopG=document.getElementById('loop');
+  const cols=16, rows=3, cw=54, ch=22, x0=60, y0=56, gap=8;
+  const chips=[];
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const el=document.createElementNS(NS,'rect');
+    el.setAttribute('x',x0+c*(cw+gap)); el.setAttribute('y',y0+r*(ch+gap));
+    el.setAttribute('width',cw); el.setAttribute('height',ch); el.setAttribute('rx',4);
+    el.setAttribute('fill','var(--chipoff)'); chipsG.appendChild(el); chips.push({el,c,r,ph:Math.random()*6.28});
+  }
+  // guess / check / nudge loop
+  const loopLbl=document.createElementNS(NS,'text'); loopLbl.setAttribute('x',60);loopLbl.setAttribute('y',204);loopLbl.setAttribute('class','lbl');loopLbl.setAttribute('opacity','0.6');loopLbl.textContent='it plays one game, trillions of times:'; loopG.appendChild(loopLbl);
+  const pills=["guess","check","nudge"];
+  const pillEls=pills.map((p,i)=>{
+    const g=document.createElementNS(NS,'g'); const x=60+i*196, y=246, w=150;
+    g.innerHTML=`<rect x="${x}" y="${y-26}" width="${w}" height="34" rx="17" fill="none" stroke="var(--chip)" stroke-width="2"/>
+      <text class="pill" x="${x+w/2}" y="${y-8}" text-anchor="middle" dominant-baseline="middle" fill="var(--chip)">${p}</text>`;
+    if(i<2){ const a=document.createElementNS(NS,'text'); a.setAttribute('x',x+w+14);a.setAttribute('y',y-8);a.setAttribute('fill','var(--ink)');a.setAttribute('font-size','20');a.setAttribute('dominant-baseline','middle');a.textContent='→'; g.appendChild(a);}
+    loopG.appendChild(g); return g;
+  });
+
+  const chipLbl=document.getElementById('chipLbl');
+  const cardA=document.getElementById('cardA'), cardB=document.getElementById('cardB'), cardC=document.getElementById('cardC');
+  const mul1=document.getElementById('mul1'), mul2=document.getElementById('mul2'), payT=document.getElementById('pay');
+  const ease=x=>x<0?0:x>1?1:1-Math.pow(1-x,3);
+  const CYCLE=15, FINAL=11.5; let startTs=null;
+
+  function tick(ts){
+    if(startTs==null) startTs=ts;
+    let el=(ts-startTs)/1000; el = HOLD? Math.min(el,FINAL) : el%CYCLE;
+    chips.forEach(k=>{ const on=0.5+0.5*Math.sin(el*4 - k.c*0.4 - k.r*0.6 + k.ph);
+      const appear=ease((el-(0.2+k.c*0.03))/0.4);
+      k.el.setAttribute('fill', on>0.6?'var(--hot)':(on>0.3?'var(--chip)':'var(--chipoff)'));
+      k.el.setAttribute('opacity',(0.25+appear*(0.3+on*0.6)).toFixed(2)); });
+    chipLbl.setAttribute('opacity', ease((el-1.2)/0.6).toFixed(2));
+    const active=Math.floor(el*1.6)%3;
+    pillEls.forEach((g,i)=>{ const on=i===active; g.querySelector('rect').setAttribute('stroke',on?'var(--hot)':'var(--chip)'); g.querySelector('text').setAttribute('fill',on?'var(--hot)':'var(--chip)'); g.querySelector('rect').setAttribute('filter',on?'url(#g)':''); });
+    cardA.setAttribute('opacity', ease((el-2.4)/0.6).toFixed(2));
+    mul1.setAttribute('opacity', ease((el-4.4)/0.5).toFixed(2));
+    cardB.setAttribute('opacity', ease((el-4.8)/0.6).toFixed(2));
+    mul2.setAttribute('opacity', ease((el-6.8)/0.5).toFixed(2));
+    cardC.setAttribute('opacity', ease((el-7.2)/0.6).toFixed(2));
+    payT.setAttribute('opacity', ease((el-9.4)/0.7).toFixed(2));
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>

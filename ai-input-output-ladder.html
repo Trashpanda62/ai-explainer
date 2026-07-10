@@ -1,0 +1,118 @@
+<title>AI for Dummies — Input → Output at Every Scale</title>
+<style>
+  :root{
+    --bg:transparent; --ink:#9fb3c8; --dim:#3a4a55; --live:#7defff; --box:#33c0e0;
+    --in:#ffd23a; --out:#4ade80; --rail:#2c3a45;
+  }
+  html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;font-family:ui-sans-serif,system-ui,sans-serif}
+  #wrap{position:fixed;inset:0;display:grid;place-items:center}
+  svg{width:min(97vw,1160px);height:auto;overflow:visible}
+  .title{fill:var(--ink);font-size:14px;letter-spacing:.14em;text-transform:uppercase;opacity:.6}
+  .sub{fill:var(--ink);font-size:13px;opacity:.5}
+  .chip{font-size:14.5px;font-weight:600}
+  .box{font-size:14px;font-weight:700}
+  .par{font-size:11px;opacity:.7}
+  .arrow{stroke:var(--dim);stroke-width:2;fill:none;marker-end:url(#ah)}
+  @media (prefers-color-scheme:light){ :root{ --ink:#5b6b7a; --dim:#c4d0da; --rail:#dce6ee; } }
+</style>
+<div id="wrap">
+  <svg id="v" viewBox="0 0 1160 720" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <filter id="g" x="-60%" y="-60%" width="220%" height="220%">
+        <feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--dim)"/>
+      </marker>
+    </defs>
+    <text class="title" x="580" y="30" text-anchor="middle">every AI does one thing — turn an INPUT into an OUTPUT</text>
+    <text class="sub"   x="270" y="56" text-anchor="middle">INPUT</text>
+    <text class="sub"   x="580" y="56" text-anchor="middle">the model  ·  a real example</text>
+    <text class="sub"   x="890" y="56" text-anchor="middle">OUTPUT</text>
+    <g id="rows"></g>
+    <text class="sub" x="580" y="706" text-anchor="middle" style="opacity:.55">climb the ladder → the input gets vaguer &amp; more human, the output gets bigger &amp; more finished</text>
+  </svg>
+</div>
+<script>
+(function(){
+  const NS="http://www.w3.org/2000/svg";
+  const rows=[
+    {in:"72°F right now",        bio:"1 param",  par:"a thermostat",     out:"turn the heat off"},
+    {in:"it just got dark",      bio:"~100",     par:"a night-light",    out:"lamp on"},
+    {in:"a scribbled “90210”",   bio:"~10K",     par:"mail sorter",      out:"“90210”"},
+    {in:"your face at the door", bio:"~1M",      par:"phone unlock",     out:"phone unlocks"},
+    {in:"“hello, how are you”",  bio:"~100M",    par:"Google Translate", out:"“hola, ¿qué tal?”"},
+    {in:"“Once upon a time”",    bio:"~1.5B",    par:"GPT-2",            out:"a short story"},
+    {in:"“summarize this email”",bio:"~8B",      par:"phone assistant",  out:"3 bullet points"},
+    {in:"“// sort this list”",   bio:"~20B",     par:"Copilot",          out:"the working code"},
+    {in:"a 30-page lease",       bio:"~70B",     par:"Llama-70B",        out:"every risky clause"},
+    {in:"a bar-exam question",   bio:"~200B",    par:"GPT-3.5",          out:"the correct answer"},
+    {in:"“make me a video”",     bio:"~1T+",     par:"GPT-4 · Claude",   out:"the finished video"},
+  ];
+  const N=rows.length, top=78, rowH=(690-78)/N;
+  const G=document.getElementById('rows');
+  const IX=270, BX=580, OX=890, chipW=230, boxW=150, h=Math.min(38,rowH-8);
+
+  function rrect(x,y,w,cls,fill,stroke){
+    const r=document.createElementNS(NS,'rect');
+    r.setAttribute('x',x-w/2); r.setAttribute('y',y-h/2); r.setAttribute('width',w); r.setAttribute('height',h);
+    r.setAttribute('rx',8); r.setAttribute('class',cls); r.setAttribute('fill',fill); r.setAttribute('stroke',stroke); r.setAttribute('stroke-width',2);
+    return r;
+  }
+  function txt(x,y,cls,fill,s,anchor){ const t=document.createElementNS(NS,'text');
+    t.setAttribute('x',x); t.setAttribute('y',y); t.setAttribute('class',cls); t.setAttribute('fill',fill);
+    t.setAttribute('text-anchor',anchor||'middle'); t.setAttribute('dominant-baseline','middle'); t.textContent=s; return t; }
+
+  const R=rows.map((d,i)=>{
+    const y=top+rowH*i+rowH/2, g=document.createElementNS(NS,'g');
+    // arrows
+    const a1=document.createElementNS(NS,'path'); a1.setAttribute('class','arrow');
+    a1.setAttribute('d',`M${IX+chipW/2+4},${y} L${BX-boxW/2-6},${y}`); g.appendChild(a1);
+    const a2=document.createElementNS(NS,'path'); a2.setAttribute('class','arrow');
+    a2.setAttribute('d',`M${BX+boxW/2+4},${y} L${OX-chipW/2-6},${y}`); g.appendChild(a2);
+    // chips + box
+    const inBox=rrect(IX,y,chipW,'','none','var(--in)'); g.appendChild(inBox);
+    g.appendChild(txt(IX,y,'chip','var(--in)',d.in));
+    const bx=rrect(BX,y,boxW,'','none','var(--box)'); g.appendChild(bx);
+    g.appendChild(txt(BX,y-6,'box','var(--box)',d.bio));
+    g.appendChild(txt(BX,y+10,'par','var(--box)',d.par));
+    const outBox=rrect(OX,y,chipW,'','none','var(--out)'); g.appendChild(outBox);
+    g.appendChild(txt(OX,y,'chip','var(--out)',d.out));
+    // travelling pulse
+    const dot=document.createElementNS(NS,'circle'); dot.setAttribute('r',5); dot.setAttribute('fill','var(--live)');
+    dot.setAttribute('filter','url(#g)'); dot.setAttribute('opacity','0'); g.appendChild(dot);
+    G.appendChild(g);
+    return {g,y,inBox,bx,outBox,dot,a1,a2};
+  });
+
+  function setRow(i,state,prog){
+    const r=R[i], on=state>0, hot=state===2;
+    const dim=v=>on?v:0.34;
+    r.inBox.setAttribute('opacity',dim(1)); r.bx.setAttribute('opacity',dim(1)); r.outBox.setAttribute('opacity',dim(1));
+    r.g.querySelectorAll('text').forEach(t=>t.setAttribute('opacity',dim(1)));
+    r.g.querySelectorAll('.arrow').forEach(a=>a.setAttribute('opacity',on?0.9:0.4));
+    r.bx.setAttribute('filter',hot?'url(#g)':''); r.inBox.setAttribute('filter',hot?'url(#g)':'');
+    r.outBox.setAttribute('filter', hot&&prog>0.8?'url(#g)':'');
+    if(hot){
+      // dot travels input → box → output
+      const x1=IX+chipW/2, x2=BX-boxW/2, x3=BX+boxW/2, x4=OX-chipW/2;
+      let x;
+      if(prog<0.5){ const p=prog/0.5; x=x1+(x2-x1)*p; }
+      else { const p=(prog-0.5)/0.5; x=x3+(x4-x3)*p; }
+      r.dot.setAttribute('cx',x); r.dot.setAttribute('cy',r.y); r.dot.setAttribute('opacity',1);
+      r.outBox.setAttribute('opacity', prog>0.9?1:0.4);
+    } else { r.dot.setAttribute('opacity',0); if(on) r.outBox.setAttribute('opacity',1); }
+  }
+
+  let active=0, frame=0; const PER=70;
+  const HOLD=new URLSearchParams(location.search).get('hold')==='1';
+  function tick(){
+    frame++;
+    const prog=(frame%PER)/PER;
+    for(let i=0;i<N;i++) setRow(i, i<active?1:(i===active?2:0), i===active?prog:0);
+    if(frame%PER===0){ active++; if(active>N){ active=N; if(!HOLD && frame%(PER*3)===0) active=0; } }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>

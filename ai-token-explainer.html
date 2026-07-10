@@ -1,0 +1,70 @@
+<title>AI for Dummies — What is a Token?</title>
+<style>
+  :root{ --bg:transparent; --ink:#9fb3c8; --word:#8b93a1; --tok:#33c0e0; --hl:#ffd23a; --good:#4ade80;}
+  html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;font-family:ui-sans-serif,system-ui,sans-serif}
+  #wrap{position:fixed;inset:0;display:grid;place-items:center}
+  svg{width:min(97vw,1160px);height:auto;overflow:visible}
+  .kick{fill:var(--ink);font-size:13px;letter-spacing:.15em;text-transform:uppercase;opacity:.55}
+  .rowlbl{fill:var(--ink);font-size:13px;font-weight:700;opacity:.65}
+  .chip{font-size:22px;font-weight:700}
+  .fact{fill:var(--ink);font-size:16px}
+  .factb{font-weight:700}
+  @media (prefers-color-scheme:light){ :root{ --ink:#5b6b7a; --word:#6b7686; } }
+</style>
+<div id="wrap">
+  <svg id="v" viewBox="0 0 1160 520" xmlns="http://www.w3.org/2000/svg">
+    <defs><filter id="g" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <text class="kick" x="60" y="42">the AI reads chunks — called tokens — not letters, not whole words</text>
+
+    <text class="rowlbl" x="60" y="104" id="wLbl">WORDS</text>
+    <g id="words"></g>
+    <text class="rowlbl" x="60" y="196" id="tLbl">TOKENS</text>
+    <g id="tokens"></g>
+
+    <g id="facts"></g>
+  </svg>
+</div>
+<script>
+(function(){
+  const NS="http://www.w3.org/2000/svg";
+  const HOLD=new URLSearchParams(location.search).get('hold')==='1';
+  const words=["The","cat","is","dreaming."];
+  const toks=[{t:"The"},{t:"cat"},{t:"is"},{t:"dream",hl:1},{t:"ing",hl:1},{t:"."}];
+  const facts=[
+    "1 token ≈ 4 characters ≈ about ¾ of a word",
+    "100 tokens ≈ 75 words   ·   “cat” = 1 token   ·   “dreaming” = 2 (dream + ing)",
+    "Vocabulary ≈ 100,000 chunks — small enough to be fast, rich enough to spell any word",
+    "Everything is billed in tokens — and a very long document can hit a token limit",
+  ];
+
+  function chip(parent,x,y,txt,cls,fill,glow){
+    const pad=10, w=txt.length*13+pad*2;
+    const r=document.createElementNS(NS,'rect'); r.setAttribute('x',x);r.setAttribute('y',y-26);r.setAttribute('width',w);r.setAttribute('height',36);r.setAttribute('rx',8);
+    r.setAttribute('fill','none');r.setAttribute('stroke',fill);r.setAttribute('stroke-width',2); parent.appendChild(r);
+    const t=document.createElementNS(NS,'text'); t.setAttribute('class','chip');t.setAttribute('x',x+w/2);t.setAttribute('y',y);t.setAttribute('text-anchor','middle');t.setAttribute('dominant-baseline','middle');t.setAttribute('fill',fill); if(glow)t.setAttribute('filter','url(#g)'); t.textContent=txt; parent.appendChild(t);
+    return {g:[r,t],w};
+  }
+  const wordsG=document.getElementById('words'), tokG=document.getElementById('tokens'), factsG=document.getElementById('facts');
+  const wLbl=document.getElementById('wLbl'), tLbl=document.getElementById('tLbl');
+
+  let wx=170; const wChips=words.map(w=>{ const c=chip(wordsG,wx,98,w,'','var(--word)',false); wx+=c.w+12; c.g.forEach(e=>e.setAttribute('opacity','0')); return c; });
+  let tx=170; const tChips=toks.map(o=>{ const col=o.hl?'var(--hl)':'var(--tok)'; const c=chip(tokG,tx,190,o.t,'',col,!!o.hl); tx+=c.w+12; c.g.forEach(e=>e.setAttribute('opacity','0')); return c; });
+
+  const factEls=facts.map((f,i)=>{ const t=document.createElementNS(NS,'text'); t.setAttribute('class','fact');t.setAttribute('x',60);t.setAttribute('y',280+i*40);t.setAttribute('opacity','0');
+    t.innerHTML=`<tspan fill="var(--good)" font-weight="700">•</tspan>  ${f}`; factsG.appendChild(t); return t; });
+
+  const CYCLE=17, FINAL=12.5, ease=x=>x<0?0:x>1?1:1-Math.pow(1-x,3);
+  let startTs=null;
+  function tick(ts){
+    if(startTs==null) startTs=ts;
+    let el=(ts-startTs)/1000; el = HOLD? Math.min(el,FINAL) : el%CYCLE;
+    wChips.forEach((c,i)=>{ const a=ease((el-(0.3+i*0.25))/0.5); c.g.forEach(e=>e.setAttribute('opacity',a.toFixed(2))); });
+    const wCount=ease((el-1.6)/0.4); wLbl.textContent = wCount>0.5? `WORDS  (${words.length})`:'WORDS';
+    tChips.forEach((c,i)=>{ const a=ease((el-(2.4+i*0.28))/0.5); c.g.forEach(e=>e.setAttribute('opacity',a.toFixed(2))); });
+    const tCount=ease((el-4.4)/0.4); tLbl.textContent = tCount>0.5? `TOKENS  (${toks.length})`:'TOKENS';
+    factEls.forEach((t,i)=>{ const a=ease((el-(5.4+i*1.3))/0.7); t.setAttribute('opacity',a.toFixed(2)); });
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
